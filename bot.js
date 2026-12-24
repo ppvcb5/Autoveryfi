@@ -144,8 +144,24 @@ function isAdmin(userId) {
 
 function getAdminPanelWebUrl() {
     const settings = db.getSettings ? db.getSettings() : (db.data?.settings || {});
-    const rawUrl = (db.data?.apiKeys?.miniAppUrl || settings.miniAppUrl || process.env.PUBLIC_URL || 'http://localhost:3000').trim();
-    return `${rawUrl.replace(/\/+$/, '')}/admin`;
+    const apiKeys = db.data?.apiKeys || {};
+    const candidates = [
+        apiKeys.miniAppUrl,
+        settings.miniAppUrl,
+        process.env.PUBLIC_URL,
+        process.env.APP_URL,
+        config.PUBLIC_URL,
+        config.MINI_APP_URL,
+        config.APP_URL,
+        'https://autosverify.up.railway.app'
+    ];
+    for (const raw of candidates) {
+        const val = String(raw || '').trim();
+        if (val && /^https:\/\//i.test(val)) {
+            return `${val.replace(/\/+$/, '')}/admin`;
+        }
+    }
+    return 'https://autosverify.up.railway.app/admin';
 }
 
 

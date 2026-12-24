@@ -8457,17 +8457,23 @@
         style.textContent = '.page.active { display: block !important; }';
         document.head.appendChild(style);
 
-        // Global error handler - shows errors on screen
+        // Global error handler - logs cleanly without covering the screen in red banners
+        var _seenJsErrors = {};
         window.onerror = function (msg, url, line, col, error) {
-            console.error('[GLOBAL ERROR]', msg, 'at line', line, 'in', url);
-            let errorDiv = document.getElementById('jsErrorDisplay');
-            if (!errorDiv) {
-                errorDiv = document.createElement('div');
-                errorDiv.id = 'jsErrorDisplay';
-                errorDiv.style.cssText = 'position:fixed;top:0;left:0;right:0;background:red;color:white;padding:10px;z-index:99999;font-family:monospace;white-space:pre-wrap;';
-                document.body.appendChild(errorDiv);
+            var m = String(msg || (error && error.message) || 'Unknown error');
+            // Ignore benign browser/extension noise
+            if (/ResizeObserver loop|Script error\.?$|MetaMask|chrome-extension|moz-extension|safari-extension/i.test(m)) {
+                return true;
             }
-            errorDiv.textContent += '\nERROR: ' + msg + ' at line ' + line;
+            console.error('[GLOBAL ERROR]', m, 'at line', line, 'in', url);
+            var key = m + '|' + line;
+            if (_seenJsErrors[key]) return false;
+            _seenJsErrors[key] = true;
+            if (typeof showToast === 'function' && /ReferenceError|TypeError|SyntaxError/i.test(m)) {
+                try {
+                    showToast('Notice: ' + m.slice(0, 90), 'warning');
+                } catch (_) {}
+            }
             return false;
         };
 
@@ -8492,7 +8498,25 @@
             }
         };
 
-        // Admin token management (syncs sessionStorage + localStorage for Telegram Mini App & mobile browsers)
+        // Admin token management (var avoids Temporal Dead Zone when helpers run during startup)
+        var ADMIN_TOKEN = '';
+
+        function getTelegramInitData() {
+            try {
+                const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+                if (tg && tg.initData && String(tg.initData).trim()) {
+                    return String(tg.initData).trim();
+                }
+                const hash = String(window.location.hash || '');
+                if (hash.includes('tgWebAppData=')) {
+                    const hp = new URLSearchParams(hash.replace(/^#/, ''));
+                    const raw = hp.get('tgWebAppData');
+                    if (raw && String(raw).trim()) return String(raw).trim();
+                }
+            } catch (e) {}
+            return '';
+        }
+
         function getAdminToken() {
             let tok = '';
             try { tok = sessionStorage.getItem('adminToken') || localStorage.getItem('adminToken') || ''; } catch (e) {}
@@ -8619,38 +8643,46 @@
             if (typeof initAnalystChart === 'function') setTimeout(initAnalystChart, 600);
         }
 
-        async function tryTelegramAutoAuth() {
-            const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-            const initData = tg && tg.initData ? String(tg.initData).trim() : '';
+        var _tgAutoAuthPromise = null;
+        async function tryTelegramAutoAuth(silent) {
+            if (_tgAutoAuthPromise) return _tgAutoAuthPromise;
+            const initData = getTelegramInitData();
             if (!initData) return false;
-            const btn = document.getElementById('login-btn');
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying Telegram Admin...';
-            }
-            try {
-                const res = await fetch('/api/admin/telegram-auth', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ initData })
-                });
-                const data = await res.json();
-                if (data && data.success && data.token) {
-                    setAdminToken(data.token);
-                    if (checkAuth()) {
-                        bootstrapAdminSession();
+            _tgAutoAuthPromise = (async () => {
+                const btn = document.getElementById('login-btn');
+                if (btn && !silent) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying Telegram Admin...';
+                }
+                try {
+                    const res = await fetch('/api/admin/telegram-auth', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ initData })
+                    });
+                    const data = await res.json();
+                    if (data && data.success && data.token) {
+                        setAdminToken(data.token);
+                        if (checkAuth()) {
+                            bootstrapAdminSession();
+                        }
+                        return true;
                     }
-                    return true;
+                    if (!silent && data && data.message && typeof showToast === 'function') {
+                        showToast(data.message, 'warning');
+                    }
+                } catch (e) {
+                    console.warn('[TG AUTO-AUTH]', e);
+                } finally {
+                    if (btn && !silent) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
+                    }
+                    _tgAutoAuthPromise = null;
                 }
-            } catch (e) {
-                console.warn('[TG AUTO-AUTH]', e);
-            } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
-                }
-            }
-            return false;
+                return false;
+            })();
+            return _tgAutoAuthPromise;
         }
 
         let _pendingAdmin2faNonce = null;
@@ -8760,9 +8792,9 @@
             }
         }
 
-        let ADMIN_TOKEN = getAdminToken();
+        ADMIN_TOKEN = getAdminToken();
 
-        // Auto-attach admin session token to all /api/admin/* requests & handle session rotation / expiry
+        // Auto-attach admin session token & Telegram initData to all /api/admin/* requests with seamless TG re-auth on 401
         (function installAdminFetchAuth() {
             const origFetch = window.fetch.bind(window);
             window.fetch = async function (input, init) {
@@ -8771,6 +8803,7 @@
                     const isAuthCall = urlStr.includes('/api/admin/login') || urlStr.includes('/api/admin/telegram-auth') || urlStr.includes('/api/admin/auth-status') || urlStr.includes('/api/admin/claim-password') || urlStr.includes('/api/admin/2fa/');
                     const isAdminCall = (urlStr.startsWith('/api/admin/') || urlStr.includes('/api/admin/')) && !isAuthCall;
                     const tok = getAdminToken();
+                    const tgInitData = getTelegramInitData();
                     if (isAdminCall) {
                         init = init ? { ...init } : {};
                         const merged = new Headers(init.headers || (typeof input !== 'string' && input.headers ? input.headers : undefined));
@@ -8778,18 +8811,40 @@
                             if (!merged.has('Authorization')) merged.set('Authorization', 'Bearer ' + tok);
                             if (!merged.has('x-admin-token')) merged.set('x-admin-token', tok);
                         }
+                        if (tgInitData && !merged.has('x-telegram-init-data')) {
+                            merged.set('x-telegram-init-data', tgInitData);
+                        }
                         init.headers = merged;
                     }
                     const res = await origFetch(input, init);
-                    if (isAdminCall && res.status === 401 && tok) {
-                        clearAdminToken();
-                        _adminBootstrapped = false;
-                        if (typeof _metricsTimer !== 'undefined' && _metricsTimer) {
-                            clearInterval(_metricsTimer);
-                            _metricsTimer = null;
+                    if (isAdminCall && res.status === 401) {
+                        // Inside Telegram: seamlessly re-authenticate via verified Telegram ID & replay once
+                        if (tgInitData && !(init && init._tgRetried)) {
+                            clearAdminToken();
+                            const ok = await tryTelegramAutoAuth(true);
+                            if (ok) {
+                                const retryInit = { ...(init || {}), _tgRetried: true };
+                                const retryHeaders = new Headers(retryInit.headers || undefined);
+                                const freshTok = getAdminToken();
+                                if (freshTok) {
+                                    retryHeaders.set('Authorization', 'Bearer ' + freshTok);
+                                    retryHeaders.set('x-admin-token', freshTok);
+                                }
+                                retryHeaders.set('x-telegram-init-data', tgInitData);
+                                retryInit.headers = retryHeaders;
+                                return origFetch(input, retryInit);
+                            }
                         }
-                        if (typeof checkAuth === 'function') checkAuth();
-                        if (typeof showToast === 'function') showToast('Admin session expired — please login again.', 'warning');
+                        if (tok) {
+                            clearAdminToken();
+                            _adminBootstrapped = false;
+                            if (typeof _metricsTimer !== 'undefined' && _metricsTimer) {
+                                clearInterval(_metricsTimer);
+                                _metricsTimer = null;
+                            }
+                            if (typeof checkAuth === 'function') checkAuth();
+                            if (typeof showToast === 'function') showToast('Admin session expired — please login again.', 'warning');
+                        }
                     }
                     return res;
                 } catch (err) {
@@ -8819,13 +8874,21 @@
             }
         };
 
-        // INITIALIZE
+        // INITIALIZE (Telegram auto-login first with zero password prompt when opened inside Telegram)
         onDOMReady(async () => {
             initTelegramAdminWebApp();
-            if (checkAuth()) {
+            const hasTgInit = Boolean(getTelegramInitData());
+            if (hasTgInit) {
+                // Attempt passwordless Telegram ID verification automatically (updates cached token if stale)
+                if (getAdminToken()) {
+                    if (checkAuth()) bootstrapAdminSession();
+                    tryTelegramAutoAuth(true).catch(() => {});
+                } else {
+                    const authed = await tryTelegramAutoAuth(false);
+                    if (!authed) checkAuth();
+                }
+            } else if (checkAuth()) {
                 bootstrapAdminSession();
-            } else {
-                await tryTelegramAutoAuth();
             }
         });
 
@@ -12994,7 +13057,7 @@
             try {
                 const res = await fetch('/api/admin/user-detail/' + uid, {
                     headers: {
-                        'Authorization': ADMIN_TOKEN
+                        'Authorization': 'Bearer ' + (getAdminToken() || '')
                     }
                 });
                 const data = await res.json();
@@ -18034,7 +18097,7 @@
 
             // Fetch top referrers from API (include admin token so admin view can see last-4 IDs)
             fetch('/api/leaderboard?type=refer', {
-                headers: { 'x-admin-token': localStorage.getItem('adminToken') || '' }
+                headers: { 'x-admin-token': getAdminToken() || '' }
             })
                 .then(r => r.json())
                 .then(data => {

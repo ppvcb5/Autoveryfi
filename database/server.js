@@ -1607,7 +1607,8 @@ function verifyTelegramWebAppInitData(rawInitData) {
 }
 
 // API: Telegram Mini App Admin Auto-Auth (cryptographically verified via bot HMAC)
-app.post('/api/admin/telegram-auth', (req, res) => {
+app.post('/api/admin/telegram-auth', async (req, res) => {
+    try { if (db && !db.ready && db.dbReady) await db.dbReady; } catch (_) {}
     const initData = req.body && req.body.initData ? String(req.body.initData) : '';
     const tgUser = verifyTelegramWebAppInitData(initData);
     if (!tgUser || !tgUser.id) {
