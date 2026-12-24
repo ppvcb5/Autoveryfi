@@ -2975,10 +2975,60 @@
                                 <i class="fas fa-link text-orange-400 mr-2"></i> Main App
                                 Base URL
                             </label>
-                            <input type="text" id="api-miniapp-url" placeholder="https://your-domain.com"
-                                class="w-full bg-black/40 border border-white/10 focus:border-blue-500 rounded-lg p-3 transition-colors">
-                            <p class="text-xs text-gray-500 mt-1">Used for bot stats and
-                                mini app links</p>
+                            <div class="flex gap-2">
+                                <input type="text" id="api-miniapp-url" placeholder="https://your-domain.com"
+                                    class="flex-1 bg-black/40 border border-white/10 focus:border-blue-500 rounded-lg p-3 transition-colors">
+                                <button type="button" onclick="copyMiniAppUrlForBotFather()"
+                                    class="px-3 py-2.5 bg-white/10 hover:bg-white/15 text-gray-200 border border-white/10 rounded-lg text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1.5"
+                                    title="Copy HTTPS URL">
+                                    <i class="fas fa-copy"></i> Copy
+                                </button>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">Auto-syncs Telegram Menu Button, Commands, Profile bio &amp; Group/Channel rights whenever bot connects or saves.</p>
+
+                            <!-- Auto-Setup Status Card -->
+                            <div id="bot-auto-setup-card" class="mt-3 bg-gradient-to-br from-sky-950/40 to-indigo-950/30 border border-sky-500/25 rounded-xl p-3.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fas fa-magic text-sky-400 text-xs"></i>
+                                        <span class="text-xs font-bold text-white uppercase tracking-wide">Auto-Setup Status</span>
+                                    </div>
+                                    <button type="button" id="btn-run-bot-autosetup" onclick="runBotAutoSetupNow()"
+                                        class="px-3 py-1.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5">
+                                        <i class="fas fa-sync-alt"></i> Sync All Now
+                                    </button>
+                                </div>
+                                <div id="bot-auto-setup-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-gray-300">
+                                    <div class="flex items-center justify-between bg-black/25 rounded-lg px-2.5 py-1.5 border border-white/5">
+                                        <span>Chat Menu Button</span>
+                                        <span id="autosetup-menu-btn" class="text-gray-400">● Pending</span>
+                                    </div>
+                                    <div class="flex items-center justify-between bg-black/25 rounded-lg px-2.5 py-1.5 border border-white/5">
+                                        <span>Bot Commands</span>
+                                        <span id="autosetup-commands" class="text-gray-400">● Pending</span>
+                                    </div>
+                                    <div class="flex items-center justify-between bg-black/25 rounded-lg px-2.5 py-1.5 border border-white/5">
+                                        <span>Profile Bio &amp; Desc</span>
+                                        <span id="autosetup-bio" class="text-gray-400">● Pending</span>
+                                    </div>
+                                    <div class="flex items-center justify-between bg-black/25 rounded-lg px-2.5 py-1.5 border border-white/5">
+                                        <span>Group/Channel Rights</span>
+                                        <span id="autosetup-rights" class="text-gray-400">● Pending</span>
+                                    </div>
+                                    <div class="flex items-center justify-between bg-black/25 rounded-lg px-2.5 py-1.5 border border-white/5 sm:col-span-2">
+                                        <span>Profile &ldquo;Open App&rdquo; &amp; Chat List &ldquo;Open&rdquo;</span>
+                                        <span id="autosetup-main-webapp" class="text-amber-400 font-semibold">● Checking...</span>
+                                    </div>
+                                </div>
+                                <div id="botfather-one-time-box" class="hidden mt-2.5 bg-amber-500/10 border border-amber-500/25 rounded-lg p-2.5 text-[11px] text-amber-100 leading-relaxed">
+                                    <div class="font-bold text-amber-300 mb-1 flex items-center gap-1.5">
+                                        <i class="fas fa-info-circle"></i> 1-Time @BotFather Step Required by Telegram
+                                    </div>
+                                    Telegram Bot API auto-sets everything above, but the profile <b>Open App</b> &amp; chat-list <b>Open</b> button can only be toggled once in
+                                    <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline font-semibold">@BotFather</a>:
+                                    <div class="mt-1 text-gray-200 font-mono text-[10.5px]">/mybots → Select Bot → Bot Settings → Configure Mini App → Enable Mini App → Paste URL</div>
+                                </div>
+                            </div>
                         </div>
 
                         <div>
@@ -10277,8 +10327,11 @@
                     }
                 }
 
-                // Update bot status badges
+                // Update bot status badges & auto-setup status
                 updateBotStatusBadges(data.botStatus);
+                if (typeof renderBotAutoSetupStatus === 'function') {
+                    renderBotAutoSetupStatus(data.autoSetupStatus, data.resolvedMiniAppUrl);
+                }
 
                 // Load database config preview
                 const dbPreview = document.getElementById('db-config-preview');
@@ -10311,6 +10364,95 @@
                 } else {
                     backupBadge.innerHTML = `<span class="text-gray-400">● Inactive</span>`;
                 }
+            }
+        }
+
+        function renderBotAutoSetupStatus(status, fallbackUrl) {
+            const setSpan = (id, html, cls) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.innerHTML = html;
+                if (cls) el.className = cls;
+            };
+            if (!status) {
+                setSpan('autosetup-menu-btn', '● Ready on connect', 'text-gray-400');
+                setSpan('autosetup-commands', '● Ready on connect', 'text-gray-400');
+                setSpan('autosetup-bio', '● Ready on connect', 'text-gray-400');
+                setSpan('autosetup-rights', '● Ready on connect', 'text-gray-400');
+                setSpan('autosetup-main-webapp', '● Connect bot to check', 'text-gray-400');
+                return;
+            }
+            const steps = status.steps || {};
+            const menuOk = Boolean(steps.menuButton && steps.menuButton.ok);
+            const cmdOk = Boolean(steps.commands && steps.commands.ok);
+            const bioOk = Boolean((steps.shortDescription && steps.shortDescription.ok) || (steps.description && steps.description.ok));
+            const rightsOk = Boolean(steps.adminRights && steps.adminRights.ok);
+            const mainOk = Boolean((status.botInfo && status.botInfo.hasMainWebApp) || (steps.mainMiniApp && steps.mainMiniApp.ok));
+
+            setSpan('autosetup-menu-btn', menuOk ? `✅ ${status.menuButtonText || 'Active'}` : (status.error ? '⚠️ Needs Token' : '● Pending'), menuOk ? 'text-green-400 font-semibold' : 'text-amber-400');
+            setSpan('autosetup-commands', cmdOk ? `✅ ${steps.commands.count || 5} active` : '● Pending', cmdOk ? 'text-green-400 font-semibold' : 'text-amber-400');
+            setSpan('autosetup-bio', bioOk ? '✅ Synced' : '● Pending', bioOk ? 'text-green-400 font-semibold' : 'text-amber-400');
+            setSpan('autosetup-rights', rightsOk ? '✅ Ready' : '● Pending', rightsOk ? 'text-green-400 font-semibold' : 'text-amber-400');
+            setSpan(
+                'autosetup-main-webapp',
+                mainOk ? '✅ Enabled (Live)' : '⚠️ Enable in @BotFather',
+                mainOk ? 'text-green-400 font-semibold' : 'text-amber-300 font-semibold'
+            );
+
+            const bfBox = document.getElementById('botfather-one-time-box');
+            if (bfBox) {
+                if (mainOk) bfBox.classList.add('hidden');
+                else bfBox.classList.remove('hidden');
+            }
+
+            if (fallbackUrl) {
+                const urlInput = document.getElementById('api-miniapp-url');
+                if (urlInput && !urlInput.value.trim()) {
+                    urlInput.value = fallbackUrl;
+                }
+            }
+        }
+
+        async function runBotAutoSetupNow() {
+            const btn = document.getElementById('btn-run-bot-autosetup');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Syncing...';
+            }
+            try {
+                const res = await fetch('/api/admin/bot/auto-setup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ syncName: false })
+                });
+                const data = await res.json();
+                renderBotAutoSetupStatus(data.autoSetupStatus);
+                if (data.success) {
+                    showToast(data.message || 'Telegram Bot auto-setup complete!');
+                } else {
+                    showToast(data.message || 'Connect a valid bot token first', 'error');
+                }
+            } catch (e) {
+                showToast('Network error running auto-setup', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-sync-alt"></i> Sync All Now';
+                }
+            }
+        }
+
+        function copyMiniAppUrlForBotFather() {
+            const urlInput = document.getElementById('api-miniapp-url');
+            const val = (urlInput?.value || '').trim() || window.location.origin;
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(val).then(() => {
+                    showToast('Copied Mini App URL: ' + val);
+                }).catch(() => {
+                    showToast('URL: ' + val);
+                });
+            } else {
+                showToast('URL: ' + val);
             }
         }
 
@@ -10388,6 +10530,9 @@
                     }
                     if (data.botStatus) {
                         updateBotStatusBadges(data.botStatus);
+                    }
+                    if (data.autoSetupStatus && typeof renderBotAutoSetupStatus === 'function') {
+                        renderBotAutoSetupStatus(data.autoSetupStatus);
                     }
                     const newBotName = payload.botName;
                     if (newBotName) {

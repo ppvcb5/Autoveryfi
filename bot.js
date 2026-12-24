@@ -1264,13 +1264,15 @@ async function reloadBotInstance() {
         try {
             botInfo = await newBot.getMe();
             mainStatus.username = botInfo.username;
+            mainStatus.hasMainWebApp = Boolean(botInfo.has_main_web_app === true);
+            mainStatus.canJoinGroups = typeof botInfo.can_join_groups === 'boolean' ? botInfo.can_join_groups : null;
             newBot._botInfo = botInfo;
             if (botInfo.username && db.data) {
                 if (!db.data.settings) db.data.settings = {};
                 db.data.settings.botUsername = botInfo.username;
                 config.BOT_USERNAME = '@' + botInfo.username;
             }
-            console.log(`✅ [MAIN_BOT] Verified as @${botInfo.username} (ID: ${botInfo.id})`);
+            console.log(`✅ [MAIN_BOT] Verified as @${botInfo.username} (ID: ${botInfo.id}, Main Mini App: ${mainStatus.hasMainWebApp ? 'ACTIVE' : 'Needs BotFather'})`);
         } catch (authErr) {
             const msg = authErr?.message || String(authErr);
             const isAuthErr = /401|404|unauthorized|not found/i.test(msg);
@@ -3032,6 +3034,83 @@ bot.onText(/\/start/, async (msg) => {
     }
 });
 
+function resolveSafeMiniAppUrl() {
+    const apiKeys = db.data?.apiKeys || {};
+    const settings = db.data?.settings || {};
+    const candidates = [
+        apiKeys.miniAppUrl,
+        settings.miniAppUrl,
+        process.env.PUBLIC_URL,
+        process.env.APP_URL,
+        config.PUBLIC_URL,
+        config.MINI_APP_URL,
+        config.APP_URL,
+        'https://autosverify.up.railway.app'
+    ];
+    for (const raw of candidates) {
+        const val = String(raw || '').trim();
+        if (val && /^https:\/\//i.test(val)) return val.replace(/\/+$/, '');
+    }
+    return 'https://autosverify.up.railway.app';
+}
+
+// /app — Direct Mini App launcher
+bot.onText(/^\/app(?:@\w+)?(?:\s|$)/i, async (msg) => {
+    const chatId = msg.chat.id;
+    const miniAppUrl = resolveSafeMiniAppUrl();
+    const brandName = String(db.data?.adminSettings?.botName || 'Autos Verify').trim();
+    const safeBrand = brandName && !/^sms bot$/i.test(brandName) ? brandName : 'Autos Verify';
+    try {
+        await bot.sendMessage(
+            chatId,
+            `🚀 <b>${safeBrand} Mini App</b>\n\nTap the button below to open the app instantly inside Telegram.`,
+            {
+                parse_mode: 'HTML',
+                reply_markup: {
+                    inline_keyboard: [
+                        [{ text: `Open ${safeBrand}`, web_app: { url: miniAppUrl } }]
+                    ]
+                }
+            }
+        );
+    } catch (e) {
+        console.warn('[BOT] /app error:', e?.message || e);
+    }
+});
+
+// /help — Quick guide & support
+bot.onText(/^\/help(?:@\w+)?(?:\s|$)/i, async (msg) => {
+    const chatId = msg.chat.id;
+    const miniAppUrl = resolveSafeMiniAppUrl();
+    const apiKeys = db.data?.apiKeys || {};
+    const supportRaw = String(apiKeys.supportLink || config.SUPPORT_CHANNEL || '@AutosVerify').trim();
+    const supportUrl = /^https?:\/\//i.test(supportRaw)
+        ? supportRaw
+        : `https://t.me/${supportRaw.replace(/^@+/, '')}`;
+    const brandName = String(db.data?.adminSettings?.botName || 'Autos Verify').trim();
+    const safeBrand = brandName && !/^sms bot$/i.test(brandName) ? brandName : 'Autos Verify';
+    const text =
+        `ℹ️ <b>${safeBrand} — Quick Commands</b>\n\n` +
+        `• /start — Main menu & launch app\n` +
+        `• /app — Open Mini App instantly\n` +
+        `• /vip — VIP Store & upgrades\n` +
+        `• /top — Leaderboard rankings\n` +
+        `• /help — Show this help guide`;
+    try {
+        await bot.sendMessage(chatId, text, {
+            parse_mode: 'HTML',
+            reply_markup: {
+                inline_keyboard: [
+                    [{ text: '🚀 Open App', web_app: { url: miniAppUrl } }],
+                    [{ text: '💬 Support', url: supportUrl }]
+                ]
+            }
+        });
+    } catch (e) {
+        console.warn('[BOT] /help error:', e?.message || e);
+    }
+});
+
 // /api
 bot.onText(/\/api/, async (msg) => {
     const chatId = msg.chat.id;
@@ -3121,8 +3200,8 @@ async function sendMainMenu(chatId, user, msgFrom) {
     const settings = db.getSettings ? db.getSettings() : (db.data.settings || {});
     const apiKeys = db.data?.apiKeys || {};
 
-    // Use admin panel configured URLs or fallbacks
-    const miniAppUrl = (apiKeys.miniAppUrl || settings.miniAppUrl || process.env.PUBLIC_URL || `http://localhost:3000`).trim();
+    // Use admin panel configured HTTPS URL or safe fallback (Telegram rejects http://localhost for web_app)
+    const miniAppUrl = resolveSafeMiniAppUrl();
     const requiredChannel = apiKeys.requiredChannel || settings.requiredChannel || config.REQUIRED_CHANNEL || '@AutosVerify';
     const requiredGroup = apiKeys.requiredGroup || settings.requiredGroup || config.REQUIRED_GROUP || '@AutosVerifyCh';
     const requiredYoutube = apiKeys.requiredYoutube || settings.requiredYoutube || 'https://youtube.com/@MamunIslamyts';

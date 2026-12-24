@@ -1,61 +1,5 @@
 {
-  "users": {
-    "123": {
-      "id": 123,
-      "balance": 200,
-      "balance_tokens": 200,
-      "tokens": 200,
-      "gems": 190,
-      "Gems": 190,
-      "balance_Gems": 190,
-      "usd": 200,
-      "balance_usd": 200,
-      "joinedAt": 1797943796173,
-      "referrer": null,
-      "lastDaily": 0,
-      "tasksDone": [],
-      "referralCount": 0,
-      "referredBy": null,
-      "username": null,
-      "successfulVerifications": 0,
-      "failedVerifications": 0,
-      "cardsPurchased": 0,
-      "blocked": false,
-      "adminVerified": false,
-      "isSuspended": false,
-      "language": "en",
-      "lastActive": 1797943796173,
-      "dailyStreak": 0,
-      "apiStatus": "allow",
-      "history": [
-        {
-          "type": "telegram_osint",
-          "amount": 10,
-          "currency": "Gems",
-          "reward": "-10 💎",
-          "desc": "Telegram OSINT (username): @durov",
-          "date": "2026-12-22T12:50:11.344Z"
-        },
-        {
-          "type": "bonus",
-          "amount": 200,
-          "reward": "+200 Tokens",
-          "date": 1797943796173,
-          "detail": "Welcome Bonus"
-        }
-      ]
-    },
-    "12345678": {
-      "id": 12345678,
-      "username": "SampleUser",
-      "first_name": "Sample",
-      "tokens": 5000,
-      "gems": 100,
-      "isPremium": true,
-      "registrationDate": "12/22/2026, 12:49:49 PM",
-      "lastActive": 1797943789464
-    }
-  },
+  "users": {},
   "groups": {},
   "moderationStats": {
     "deletedMessages": 0
@@ -64,7 +8,7 @@
   "settings": {
     "dailyBonus": 50,
     "refBonus": 50,
-    "systemVersion": 1797943811344,
+    "systemVersion": 1798085425519,
     "taskReward": 10,
     "adReward": 5,
     "zeroBalanceAdReward": 5,
@@ -103,8 +47,7 @@
     "exchangeFee": 2,
     "transferFee": 5,
     "_defaultTasksSeededV1": true,
-    "_depositMethodsCleanedV2": true,
-    "_localMethodsAutoQrV1": true
+    "botUsername": "AutosVerify_bot"
   },
   "tasks": {
     "task_youtube": {
@@ -140,16 +83,7 @@
   "scheduledBroadcasts": [],
   "tickets": [],
   "payments": [],
-  "transactions": [
-    {
-      "id": "tx_init",
-      "userId": 12345678,
-      "amount": 500,
-      "type": "deposit",
-      "status": "completed",
-      "timestamp": "12/22/2026, 12:49:49 PM"
-    }
-  ],
+  "transactions": [],
   "serverLogs": [],
   "vpnAccounts": {
     "nordvpn": [],
@@ -408,24 +342,6 @@
       "deleteChatMemberCanJoinGroups": false,
       "deleteChatMemberCanReadAllGroupMessages": false,
       "deleteChatMemberSupportsInlineQueries": false
-    },
-    "securityShield": {
-      "blockClonerBots": true,
-      "originLock": true,
-      "frameProtection": true,
-      "rateLimitEnabled": true,
-      "rateLimitMax": 150,
-      "autoBanAttackers": true,
-      "domainLock": true,
-      "antiDevTools": true,
-      "devtoolsTrap": false,
-      "protectBotContent": true,
-      "antiScreenshot": true,
-      "privacyWatermark": true,
-      "strictTelegramAuth": false,
-      "admin2faEnabled": false,
-      "autoFraudAlert": true,
-      "allowedDomains": []
     }
   },
   "featureFlags": {
@@ -549,24 +465,5 @@
       },
       "enabled": true
     }
-  },
-  "botHosting": {
-    "bots": {},
-    "servers": [],
-    "apiConfig": {
-      "apiKey": "bh_ec7ec99303bec41d34e7949c20bf0fed12c3e1a48f8157b6",
-      "baseUrl": "https://bot-host-production.up.railway.app"
-    }
-  },
-  "liveSmsBot": {
-    "bots": {},
-    "apiConfig": {
-      "apiKey": "lsb_ec7ec99303bec41d34e7949c20bf0fed12c3e1a48f8157b6",
-      "baseUrl": "https://livesms-host-production.up.railway.app"
-    }
-  },
-  "pyrogramBots": {
-    "bots": {},
-    "billingHistory": []
   }
 }

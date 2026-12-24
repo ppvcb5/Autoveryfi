@@ -299,6 +299,266 @@ async function sendTelegramNotification(userId, message, options = { parse_mode:
 
 
 
+function resolvePublicMiniAppUrl() {
+    const candidates = [
+        db.data?.apiKeys?.miniAppUrl,
+        db.data?.settings?.miniAppUrl,
+        process.env.PUBLIC_URL,
+        process.env.APP_URL,
+        process.env.MINI_APP_URL,
+        config?.PUBLIC_URL,
+        config?.MINI_APP_URL,
+        config?.APP_URL,
+        'https://autosverify.up.railway.app'
+    ];
+    for (const raw of candidates) {
+        const val = String(raw || '').trim();
+        if (!val) continue;
+        if (/^https:\/\//i.test(val)) {
+            return val.replace(/\/+$/, '');
+        }
+    }
+    return 'https://autosverify.up.railway.app';
+}
+
+function resolveBotMenuButtonText() {
+    const rawName = String(
+        db.data?.adminSettings?.botName ||
+        db.data?.settings?.botName ||
+        'Autos Verify'
+    ).trim();
+    const cleaned = rawName.replace(/\s+/g, ' ');
+    if (!cleaned || /^sms bot$/i.test(cleaned)) return 'Autos Verify';
+    return cleaned.slice(0, 16);
+}
+
+function resolveActiveMainBotToken(instance) {
+    const apiKeys = db.data?.apiKeys || {};
+    if (apiKeys._botTokenCleared === true) return '';
+    return String(
+        (instance && instance.token) ||
+        (instance && instance._configuredToken) ||
+        apiKeys.botToken ||
+        process.env.TELEGRAM_BOT_TOKEN ||
+        (config && config.TELEGRAM_BOT_TOKEN) ||
+        ''
+    ).trim();
+}
+
+async function callTelegramBotApiMethod(instance, method, payload = {}) {
+    if (instance && typeof instance[method] === 'function') {
+        try {
+            return await instance[method](payload);
+        } catch (libErr) {
+            // Fall through to direct Bot API call if the wrapper rejects valid newer fields
+            const msg = libErr?.message || '';
+            if (/401|404|unauthorized|not found/i.test(msg)) throw libErr;
+        }
+    }
+    const token = resolveActiveMainBotToken(instance);
+    if (!token || token === 'YOUR_TELEGRAM_BOT_TOKEN_HERE') {
+        throw new Error('Bot token not configured');
+    }
+    const base = String(config?.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/+$/, '');
+    const resp = await fetch(`${base}/bot${token}/${method}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || data.ok === false) {
+        const errMsg = data.description || `Telegram API ${method} failed (HTTP ${resp.status})`;
+        throw new Error(errMsg);
+    }
+    return data.result;
+}
+
+async function autoConfigureBotMiniApp(instance, options = {}) {
+    const target = (instance && !instance._isMock && !instance._authFailed) ? instance : ((bot && !bot._isMock && !bot._authFailed) ? bot : null);
+    const token = resolveActiveMainBotToken(target);
+    const publicUrl = resolvePublicMiniAppUrl();
+    const menuText = resolveBotMenuButtonText();
+    const brandName = String(db.data?.adminSettings?.botName || 'Autos Verify').trim();
+    const forceNameSync = options.syncName === true;
+
+    const report = {
+        success: false,
+        configuredAt: new Date().toISOString(),
+        miniAppUrl: publicUrl,
+        menuButtonText: menuText,
+        botUsername: db.data?.settings?.botUsername || null,
+        botInfo: {
+            hasMainWebApp: false,
+            canJoinGroups: null,
+            supportsInlineQueries: null
+        },
+        steps: {
+            menuButton: { ok: false, text: menuText, url: publicUrl, error: null },
+            commands: { ok: false, count: 0, error: null },
+            shortDescription: { ok: false, error: null },
+            description: { ok: false, error: null },
+            adminRights: { ok: false, error: null },
+            mainMiniApp: { ok: false, requiresBotFather: true }
+        }
+    };
+
+    if (!token || token === 'YOUR_TELEGRAM_BOT_TOKEN_HERE') {
+        report.error = 'No valid Telegram Bot Token connected yet';
+        global._botAutoSetupStatus = report;
+        return report;
+    }
+
+    // Keep config and env synced with resolved HTTPS URL
+    config.PUBLIC_URL = publicUrl;
+    config.MINI_APP_URL = publicUrl;
+    process.env.PUBLIC_URL = publicUrl;
+
+    // 1. Inspect bot profile & Main Mini App flag via getMe
+    let me = null;
+    try {
+        me = await callTelegramBotApiMethod(target, 'getMe', {});
+        if (me && me.username) {
+            report.botUsername = me.username;
+            if (db.data) {
+                if (!db.data.settings) db.data.settings = {};
+                db.data.settings.botUsername = me.username;
+            }
+            config.BOT_USERNAME = '@' + me.username;
+        }
+        const hasMain = Boolean(me && me.has_main_web_app === true);
+        report.botInfo = {
+            id: me?.id || null,
+            firstName: me?.first_name || '',
+            username: me?.username || '',
+            hasMainWebApp: hasMain,
+            canJoinGroups: typeof me?.can_join_groups === 'boolean' ? me.can_join_groups : null,
+            supportsInlineQueries: typeof me?.supports_inline_queries === 'boolean' ? me.supports_inline_queries : null
+        };
+        report.steps.mainMiniApp = {
+            ok: hasMain,
+            requiresBotFather: !hasMain
+        };
+        if (global._botStatus && global._botStatus.main) {
+            global._botStatus.main.hasMainWebApp = hasMain;
+            if (me?.username) global._botStatus.main.username = me.username;
+        }
+    } catch (e) {
+        const msg = e?.message || String(e);
+        if (/401|404|unauthorized|not found/i.test(msg)) {
+            if (target) target._authFailed = true;
+            report.error = msg;
+            global._botAutoSetupStatus = report;
+            return report;
+        }
+    }
+
+    // 2. Chat Menu Button (bottom-left blue button inside bot chat)
+    try {
+        await callTelegramBotApiMethod(target, 'setChatMenuButton', {
+            menu_button: {
+                type: 'web_app',
+                text: menuText,
+                web_app: { url: publicUrl }
+            }
+        });
+        report.steps.menuButton = { ok: true, text: menuText, url: publicUrl };
+        console.log(`✅ [AUTO-SETUP] Chat Menu Button set to "${menuText}" → ${publicUrl}`);
+    } catch (e) {
+        report.steps.menuButton = { ok: false, text: menuText, url: publicUrl, error: e?.message || String(e) };
+        console.warn('⚠️ [AUTO-SETUP] setChatMenuButton error:', e?.message || e);
+    }
+
+    // 3. Slash Commands Menu
+    const defaultCommands = [
+        { command: 'start', description: 'Open main menu & launch app' },
+        { command: 'app', description: `Open ${menuText} Mini App` },
+        { command: 'vip', description: 'VIP store & premium upgrades' },
+        { command: 'top', description: 'Top leaderboard' },
+        { command: 'help', description: 'Help guide & support' }
+    ];
+    try {
+        await callTelegramBotApiMethod(target, 'setMyCommands', { commands: defaultCommands });
+        report.steps.commands = { ok: true, count: defaultCommands.length };
+        console.log(`✅ [AUTO-SETUP] Registered ${defaultCommands.length} bot commands`);
+    } catch (e) {
+        report.steps.commands = { ok: false, count: 0, error: e?.message || String(e) };
+        console.warn('⚠️ [AUTO-SETUP] setMyCommands error:', e?.message || e);
+    }
+
+    // 4. Short Description (Bot profile "About" line, max 120 chars)
+    const shortDesc = String(
+        db.data?.adminSettings?.botShortDescription ||
+        `${brandName} — All-in-one Mini App for rewards, tools & instant verification. Tap Open App to start!`
+    ).trim().slice(0, 120);
+    try {
+        await callTelegramBotApiMethod(target, 'setMyShortDescription', { short_description: shortDesc });
+        report.steps.shortDescription = { ok: true, text: shortDesc };
+    } catch (e) {
+        report.steps.shortDescription = { ok: false, error: e?.message || String(e) };
+    }
+
+    // 5. Full Description ("What can this bot do?", max 512 chars)
+    try {
+        if (typeof global.syncBotDeskDescription === 'function') {
+            const ok = await global.syncBotDeskDescription(target, options.force ? (db.data?.adminSettings?.groupManagement?.botDeskDescription || undefined) : undefined);
+            report.steps.description = { ok: Boolean(ok) };
+        } else {
+            const desc = String(
+                db.data?.adminSettings?.groupManagement?.botDeskDescription ||
+                `${brandName} — Open the Mini App to complete tasks, earn rewards, access smart tools, and enjoy instant Telegram verification.`
+            ).trim().slice(0, 512);
+            await callTelegramBotApiMethod(target, 'setMyDescription', { description: desc });
+            report.steps.description = { ok: true };
+        }
+    } catch (e) {
+        report.steps.description = { ok: false, error: e?.message || String(e) };
+    }
+
+    // 6. Default Administrator Rights (enables clean "Add to Group or Channel" flow)
+    try {
+        const groupRights = {
+            is_anonymous: false,
+            can_manage_chat: true,
+            can_delete_messages: true,
+            can_manage_video_chats: false,
+            can_restrict_members: true,
+            can_promote_members: false,
+            can_change_info: true,
+            can_invite_users: true,
+            can_pin_messages: true
+        };
+        const channelRights = {
+            is_anonymous: false,
+            can_manage_chat: true,
+            can_post_messages: true,
+            can_edit_messages: true,
+            can_delete_messages: true,
+            can_invite_users: true,
+            can_change_info: false
+        };
+        await callTelegramBotApiMethod(target, 'setMyDefaultAdministratorRights', { rights: groupRights, for_channels: false });
+        await callTelegramBotApiMethod(target, 'setMyDefaultAdministratorRights', { rights: channelRights, for_channels: true });
+        report.steps.adminRights = { ok: true };
+    } catch (e) {
+        report.steps.adminRights = { ok: false, error: e?.message || String(e) };
+    }
+
+    // 7. Optional Bot Name sync (only when explicitly changed & non-default)
+    if (forceNameSync && brandName && !/^sms bot$/i.test(brandName) && (!me || me.first_name !== brandName)) {
+        try {
+            await callTelegramBotApiMethod(target, 'setMyName', { name: brandName.slice(0, 64) });
+            report.steps.botName = { ok: true, name: brandName.slice(0, 64) };
+        } catch (e) {
+            report.steps.botName = { ok: false, error: e?.message || String(e) };
+        }
+    }
+
+    report.success = report.steps.menuButton.ok && report.steps.commands.ok;
+    global._botAutoSetupStatus = report;
+    return report;
+}
+global.autoConfigureBotMiniApp = autoConfigureBotMiniApp;
+
 function setBot(instance) {
     if (!instance || instance._isMock || instance._authFailed) {
         bot = null;
@@ -308,44 +568,15 @@ function setBot(instance) {
     bot = instance;
     global.botInstance = instance;
 
-    // Use URL from database if available, otherwise fallback to config or default
-    let publicUrl = config.PUBLIC_URL || config.MINI_APP_URL || '';
-    if (db.data.apiKeys && db.data.apiKeys.miniAppUrl) {
-        publicUrl = db.data.apiKeys.miniAppUrl;
-    }
-
-    if (!publicUrl) {
-        publicUrl = 'https://autosverifybot-production.up.railway.app/'; // Final fallback
-    }
-    publicUrl = publicUrl.trim();
-
+    // Automatically configure Menu Button, Commands, Profile bio, Description & Admin Rights
     setTimeout(async () => {
         if (!instance || instance._authFailed) return;
         try {
-            // Sync environment variables and config
-            config.PUBLIC_URL = publicUrl;
-            config.MINI_APP_URL = publicUrl;
-            process.env.PUBLIC_URL = publicUrl;
-
-            // Set the Web App Menu Button to the Public URL
-            await instance.setChatMenuButton({
-                menu_button: {
-                    type: 'web_app',
-                    text: 'Launch Bot',
-                    web_app: { url: publicUrl }
-                }
-            });
-            console.log(`✅ [MINI APP] Telegram Menu Button set to: ${publicUrl}`);
+            await autoConfigureBotMiniApp(instance);
         } catch (e) {
-            const msg = e?.message || String(e);
-            if (/401|404|unauthorized|not found/i.test(msg)) {
-                instance._authFailed = true;
-                console.warn(`⚠️ [MINI APP] Skipped Menu Button setup (${msg}).`);
-            } else {
-                console.error('❌ Failed to set Telegram Menu Button:', msg);
-            }
+            console.warn('⚠️ [AUTO-SETUP] Startup auto-configure warning:', e?.message || String(e));
         }
-    }, 2000);
+    }, 1800);
 
     // Auto-connect Mother Emails on startup
     autoConnectMotherEmails();
@@ -11179,6 +11410,8 @@ app.get('/api/admin/apikeys', requireAdminSession, (req, res) => {
             botName: adminSettings.botName || 'SMS BOT'
         },
         botStatus: global._botStatus || null,
+        autoSetupStatus: global._botAutoSetupStatus || null,
+        resolvedMiniAppUrl: resolvePublicMiniAppUrl(),
         dbConfig: null // MySQL connection is configured via DB_HOST/DB_USER/DB_PASSWORD/DB_NAME env vars
     });
 });
@@ -11193,6 +11426,8 @@ app.post('/api/admin/apikeys', requireAdminSession, async (req, res) => {
     const prevAdminId = String(getAdminId() || '').trim();
     const prevBotToken = String(db.data.apiKeys.botToken || config.TELEGRAM_BOT_TOKEN || '').trim();
     const prevBackupToken = String(db.data.apiKeys.backupBotToken || config.BACKUP_BOT_TOKEN || '').trim();
+    const prevMiniAppUrl = String(db.data.apiKeys.miniAppUrl || '').trim();
+    const prevBotName = String(db.data.adminSettings.botName || '').trim();
 
     if (botToken !== undefined) {
         const cleanBotToken = String(botToken).trim();
@@ -11368,8 +11603,11 @@ app.post('/api/admin/apikeys', requireAdminSession, async (req, res) => {
     db.triggerSystemUpdate();
 
     let botStatus = global._botStatus || null;
+    let autoSetupStatus = global._botAutoSetupStatus || null;
     const mainTokenChanged = (botToken !== undefined && String(botToken).trim() !== prevBotToken);
     const backupTokenChanged = (backupBotToken !== undefined && String(backupBotToken).trim() !== prevBackupToken);
+    const miniAppUrlChanged = (miniAppUrl !== undefined && String(miniAppUrl).trim() !== prevMiniAppUrl);
+    const botNameChanged = (botName !== undefined && String(botName).trim() !== prevBotName);
 
     if (mainTokenChanged || adminChanged) {
         if (typeof global.reloadBotInstance === 'function') {
@@ -11379,21 +11617,35 @@ app.post('/api/admin/apikeys', requireAdminSession, async (req, res) => {
                 console.error('[SERVER] Failed to dynamically reload Telegram Bot:', err.message);
             }
         }
-    } else if (backupTokenChanged) {
-        if (typeof global.reloadBackupBotInstance === 'function') {
-            try {
-                const backupRes = await global.reloadBackupBotInstance();
-                if (!global._botStatus) global._botStatus = {};
-                global._botStatus.backup = backupRes;
-                botStatus = global._botStatus;
-            } catch (err) {
-                console.error('[SERVER] Failed to instantly reload Backup Bot:', err.message);
+        try {
+            autoSetupStatus = await autoConfigureBotMiniApp(global.botInstance || bot, { syncName: botNameChanged });
+        } catch (err) {
+            console.warn('[SERVER] Auto-setup after bot reload warning:', err.message);
+        }
+    } else {
+        if (backupTokenChanged) {
+            if (typeof global.reloadBackupBotInstance === 'function') {
+                try {
+                    const backupRes = await global.reloadBackupBotInstance();
+                    if (!global._botStatus) global._botStatus = {};
+                    global._botStatus.backup = backupRes;
+                    botStatus = global._botStatus;
+                } catch (err) {
+                    console.error('[SERVER] Failed to instantly reload Backup Bot:', err.message);
+                }
+            } else if (typeof global.reloadBotInstance === 'function') {
+                try {
+                    botStatus = await global.reloadBotInstance();
+                } catch (err) {
+                    console.error('[SERVER] Failed to reload Telegram Bot:', err.message);
+                }
             }
-        } else if (typeof global.reloadBotInstance === 'function') {
+        }
+        if (miniAppUrlChanged || botNameChanged) {
             try {
-                botStatus = await global.reloadBotInstance();
+                autoSetupStatus = await autoConfigureBotMiniApp(global.botInstance || bot, { syncName: botNameChanged, force: true });
             } catch (err) {
-                console.error('[SERVER] Failed to reload Telegram Bot:', err.message);
+                console.warn('[SERVER] Auto-setup after URL/name update warning:', err.message);
             }
         }
     }
@@ -11404,12 +11656,97 @@ app.post('/api/admin/apikeys', requireAdminSession, async (req, res) => {
             ? 'Admin ID updated & previous admin permissions cleared'
             : (backupTokenChanged && !mainTokenChanged
                 ? 'Backup Bot updated instantly'
-                : 'API Keys and Settings updated successfully'),
+                : ((miniAppUrlChanged || botNameChanged || mainTokenChanged)
+                    ? 'Saved & Telegram Bot auto-setup synced!'
+                    : 'API Keys and Settings updated successfully')),
         adminChanged,
         backupUpdated: backupTokenChanged,
         newToken,
-        botStatus
+        botStatus,
+        autoSetupStatus
     });
+});
+
+// API: Admin - Get Telegram Bot Auto-Setup Status (reads live getMe / has_main_web_app if connected)
+app.get('/api/admin/bot/auto-setup', requireAdminSession, async (req, res) => {
+    try {
+        const publicUrl = resolvePublicMiniAppUrl();
+        const token = resolveActiveMainBotToken(global.botInstance || bot);
+        let status = global._botAutoSetupStatus || null;
+        if (token && (!status || req.query.refresh === '1')) {
+            try {
+                const me = await callTelegramBotApiMethod(global.botInstance || bot, 'getMe', {});
+                const hasMain = Boolean(me && me.has_main_web_app === true);
+                if (!status) {
+                    status = {
+                        success: false,
+                        configuredAt: null,
+                        miniAppUrl: publicUrl,
+                        menuButtonText: resolveBotMenuButtonText(),
+                        botUsername: me?.username || null,
+                        botInfo: {
+                            id: me?.id || null,
+                            firstName: me?.first_name || '',
+                            username: me?.username || '',
+                            hasMainWebApp: hasMain,
+                            canJoinGroups: typeof me?.can_join_groups === 'boolean' ? me.can_join_groups : null,
+                            supportsInlineQueries: typeof me?.supports_inline_queries === 'boolean' ? me.supports_inline_queries : null
+                        },
+                        steps: {
+                            menuButton: { ok: false, text: resolveBotMenuButtonText(), url: publicUrl },
+                            commands: { ok: false },
+                            shortDescription: { ok: false },
+                            description: { ok: false },
+                            adminRights: { ok: false },
+                            mainMiniApp: { ok: hasMain, requiresBotFather: !hasMain }
+                        }
+                    };
+                } else {
+                    status.botUsername = me?.username || status.botUsername;
+                    status.botInfo = {
+                        ...(status.botInfo || {}),
+                        id: me?.id || status.botInfo?.id || null,
+                        firstName: me?.first_name || status.botInfo?.firstName || '',
+                        username: me?.username || status.botInfo?.username || '',
+                        hasMainWebApp: hasMain
+                    };
+                    status.steps = {
+                        ...(status.steps || {}),
+                        mainMiniApp: { ok: hasMain, requiresBotFather: !hasMain }
+                    };
+                }
+                global._botAutoSetupStatus = status;
+            } catch (e) {}
+        }
+        res.json({
+            success: true,
+            connected: Boolean(token),
+            miniAppUrl: publicUrl,
+            menuButtonText: resolveBotMenuButtonText(),
+            autoSetupStatus: status
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+// API: Admin - Run Telegram Bot Auto-Setup Immediately
+app.post('/api/admin/bot/auto-setup', requireAdminSession, async (req, res) => {
+    try {
+        const syncName = Boolean(req.body && req.body.syncName === true);
+        const report = await autoConfigureBotMiniApp(global.botInstance || bot, { syncName, force: true });
+        res.json({
+            success: report.success,
+            autoSetupStatus: report,
+            message: report.success
+                ? (report.botInfo?.hasMainWebApp
+                    ? 'All Telegram buttons, commands & Main Mini App are active!'
+                    : 'Menu button, commands & profile synced! Enable Main Mini App once in @BotFather for the profile "Open App" button.')
+                : (report.error || 'Could not complete full auto-setup. Check bot token & Mini App URL.')
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
 });
 
 // API: Admin - Get Database Config
@@ -22007,4 +22344,4 @@ app.use((err, req, res, next) => {
     });
 });
 
-module.exports = { app, startServer, setBot, monitorSystemWithAI, processDepositCallback, verifyAdminToken, liveHub };
+module.exports = { app, startServer, setBot, autoConfigureBotMiniApp, resolvePublicMiniAppUrl, monitorSystemWithAI, processDepositCallback, verifyAdminToken, liveHub };
