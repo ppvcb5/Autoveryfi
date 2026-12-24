@@ -1,0 +1,29 @@
+{
+    "name": "Autos Verify",
+    "short_name": "Autos Verify",
+    "description": "Autos Verify — Telegram verification, automation & utility suite",
+    "start_url": "./",
+    "display": "standalone",
+    "background_color": "#050505",
+    "theme_color": "#050505",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "./icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "./icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "categories": [
+        "finance",
+        "business"
+    ],
+    "prefer_related_applications": false
+}

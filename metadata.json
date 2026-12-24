@@ -1,0 +1,6 @@
+{
+  "name": "Auto Verify",
+  "description": "Mamun Islam Automation Suite — Telegram bot, user verification & reward platform, AI generator, and admin dashboard.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

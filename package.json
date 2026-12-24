@@ -1,0 +1,58 @@
+{
+  "name": "mamun-islam-automation-suite",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "node server.js",
+    "build": "echo 'No build step required — vanilla HTML/JS app'",
+    "start": "node server.js",
+    "preview": "node server.js",
+    "clean": "echo 'Nothing to clean'",
+    "lint": "echo 'No lint required'"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "axios": "^1.21.1",
+    "cheerio": "^1.2.0",
+    "countries-and-timezones": "^3.11.0",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "form-data": "^4.0.6",
+    "googleapis": "^190.0.0",
+    "imap-simple": "^5.1.0",
+    "libphonenumber-js": "^1.13.17",
+    "lucide-react": "^0.546.0",
+    "mailparser": "^3.15.0",
+    "motion": "^12.23.24",
+    "multer": "^2.5.0",
+    "mysql2": "^3.24.6",
+    "node-telegram-bot-api": "^0.67.0",
+    "openai": "^7.65.0",
+    "puppeteer": "^25.19.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "serverless-http": "^4.0.0",
+    "socks-proxy-agent": "^10.1.0",
+    "telegram": "^2.26.22",
+    "vite": "^8.3.0",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.27.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "@types/express": "^4.17.21"
+  }
+}

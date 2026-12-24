@@ -1,0 +1,564 @@
+{
+  "users": {
+    "123": {
+      "id": 123,
+      "balance": 200,
+      "balance_tokens": 200,
+      "tokens": 200,
+      "gems": 200,
+      "Gems": 200,
+      "balance_Gems": 200,
+      "usd": 200,
+      "balance_usd": 200,
+      "joinedAt": 1797943796173,
+      "referrer": null,
+      "lastDaily": 0,
+      "tasksDone": [],
+      "referralCount": 0,
+      "referredBy": null,
+      "username": null,
+      "successfulVerifications": 0,
+      "failedVerifications": 0,
+      "cardsPurchased": 0,
+      "blocked": false,
+      "adminVerified": false,
+      "isSuspended": false,
+      "language": "en",
+      "lastActive": 1797943796173,
+      "dailyStreak": 0,
+      "apiStatus": "allow",
+      "history": [
+        {
+          "type": "bonus",
+          "amount": 200,
+          "reward": "+200 Tokens",
+          "date": 1797943796173,
+          "detail": "Welcome Bonus"
+        }
+      ]
+    },
+    "12345678": {
+      "id": 12345678,
+      "username": "SampleUser",
+      "first_name": "Sample",
+      "tokens": 5000,
+      "gems": 100,
+      "isPremium": true,
+      "registrationDate": "12/22/2026, 12:49:49 PM",
+      "lastActive": 1797943789464
+    }
+  },
+  "groups": {},
+  "moderationStats": {
+    "deletedMessages": 0
+  },
+  "codes": {},
+  "settings": {
+    "dailyBonus": 50,
+    "refBonus": 50,
+    "systemVersion": 1797943796173,
+    "taskReward": 10,
+    "adReward": 5,
+    "zeroBalanceAdReward": 5,
+    "countryAdRewards": {
+      "USA": 15,
+      "GBR": 12,
+      "CAN": 12,
+      "AUS": 12,
+      "DEU": 10,
+      "FRA": 10,
+      "IND": 5,
+      "BGD": 4,
+      "PAK": 4
+    },
+    "costs": {
+      "spotify": 50,
+      "youtube": 50,
+      "teacher": 100,
+      "gpt": 100,
+      "military": 100,
+      "gemini": 50,
+      "gmail": 20,
+      "hotmail": 25,
+      "tempmail": 10,
+      "student": 50,
+      "renewmail": 30,
+      "live2fa": 10,
+      "liveInstagram": 1,
+      "proxyChecker": 1
+    },
+    "transferCost": 5,
+    "supportCost": 10,
+    "usdToGems": 1000,
+    "gemToToken": 100,
+    "usdToToken": 100000,
+    "exchangeFee": 2,
+    "transferFee": 5,
+    "_defaultTasksSeededV1": true,
+    "_depositMethodsCleanedV2": true,
+    "_localMethodsAutoQrV1": true
+  },
+  "tasks": {
+    "task_youtube": {
+      "name": "Youtube Channel",
+      "url": "https://youtube.com/@AutosVerify",
+      "reward": 10,
+      "gems": 1
+    },
+    "task_telegram_group": {
+      "name": "Telegram Group",
+      "url": "https://t.me/AutosVerifyGroup",
+      "reward": 10,
+      "gems": 1
+    },
+    "task_telegram_channel": {
+      "name": "Telegram Channel",
+      "url": "https://t.me/AutosVerifyCh",
+      "reward": 10,
+      "gems": 1
+    }
+  },
+  "cards": {
+    "gemini": [],
+    "chatgpt": [],
+    "spotify": []
+  },
+  "cardPrices": {
+    "gemini": 150,
+    "chatgpt": 200,
+    "spotify": 50
+  },
+  "serviceNames": {},
+  "scheduledBroadcasts": [],
+  "tickets": [],
+  "payments": [],
+  "transactions": [
+    {
+      "id": "tx_init",
+      "userId": 12345678,
+      "amount": 500,
+      "type": "deposit",
+      "status": "completed",
+      "timestamp": "12/22/2026, 12:49:49 PM"
+    }
+  ],
+  "serverLogs": [],
+  "vpnAccounts": {
+    "nordvpn": [],
+    "expressvpn": [],
+    "surfshark": [],
+    "cyberghost": [],
+    "protonvpn": []
+  },
+  "vpnPrices": {
+    "nordvpn": 100,
+    "expressvpn": 120,
+    "surfshark": 80,
+    "cyberghost": 70,
+    "protonvpn": 90
+  },
+  "vpnServiceNames": {
+    "nordvpn": "🛡️ NordVPN",
+    "expressvpn": "⚡ ExpressVPN",
+    "surfshark": "🦈 Surfshark",
+    "cyberghost": "👻 CyberGhost",
+    "protonvpn": "🔒 ProtonVPN"
+  },
+  "emailPool": {
+    "gmail": [],
+    "hotmail": []
+  },
+  "manualNumbers": [],
+  "apiKeys": {
+    "adminId": "8877845282",
+    "openRouterKey": "",
+    "bytezKey": "",
+    "miniAppUrl": "https://autosverify.up.railway.app",
+    "backupBotToken": "",
+    "requiredChannel": "@AutosVerify",
+    "requiredGroup": "@AutosVerifyCh",
+    "requiredChannels": [
+      "@AutosVerify"
+    ],
+    "requiredGroups": [
+      "@AutosVerifyCh",
+      "@AutosVerifyBD"
+    ],
+    "smtpLabsKey": "",
+    "gmailClientId": "",
+    "gmailClientSecret": ""
+  },
+  "serviceCategories": [
+    {
+      "id": "virtual-cards",
+      "name": "Virtual Cards",
+      "description": "API Keys & Accounts",
+      "icon": "fa-credit-card",
+      "color": "from-orange-500 to-red-600",
+      "type": "card",
+      "order": 1
+    },
+    {
+      "id": "vpn",
+      "name": "VPN Services",
+      "description": "VPN Accounts & Keys",
+      "icon": "fa-shield-alt",
+      "color": "from-cyan-500 to-blue-600",
+      "type": "account",
+      "order": 2
+    }
+  ],
+  "serviceItems": {
+    "gemini": {
+      "categoryId": "virtual-cards",
+      "type": "apikey",
+      "name": "Gemini",
+      "icon": "fa-brain",
+      "color": "from-purple-500 to-pink-600",
+      "price": 150
+    },
+    "chatgpt": {
+      "categoryId": "virtual-cards",
+      "type": "apikey",
+      "name": "ChatGPT",
+      "icon": "fa-robot",
+      "color": "from-green-500 to-emerald-600",
+      "price": 200
+    },
+    "4jibit": {
+      "categoryId": "virtual-cards",
+      "type": "apikey",
+      "name": "4jibit",
+      "icon": "fa-key",
+      "color": "from-blue-500 to-indigo-600",
+      "price": 100
+    },
+    "spotify": {
+      "categoryId": "virtual-cards",
+      "type": "account",
+      "name": "Spotify",
+      "icon": "fa-music",
+      "color": "from-green-400 to-green-600",
+      "price": 50
+    },
+    "nordvpn": {
+      "categoryId": "vpn",
+      "type": "account",
+      "name": "NordVPN",
+      "icon": "fa-shield-alt",
+      "color": "from-blue-600 to-blue-800",
+      "price": 100
+    },
+    "expressvpn": {
+      "categoryId": "vpn",
+      "type": "account",
+      "name": "ExpressVPN",
+      "icon": "fa-bolt",
+      "color": "from-red-500 to-red-700",
+      "price": 120
+    },
+    "surfshark": {
+      "categoryId": "vpn",
+      "type": "account",
+      "name": "Surfshark",
+      "icon": "fa-water",
+      "color": "from-cyan-500 to-teal-600",
+      "price": 80
+    },
+    "cyberghost": {
+      "categoryId": "vpn",
+      "type": "account",
+      "name": "CyberGhost",
+      "icon": "fa-ghost",
+      "color": "from-yellow-500 to-orange-600",
+      "price": 70
+    },
+    "protonvpn": {
+      "categoryId": "vpn",
+      "type": "account",
+      "name": "ProtonVPN",
+      "icon": "fa-lock",
+      "color": "from-purple-600 to-indigo-800",
+      "price": 90
+    }
+  },
+  "adminSettings": {
+    "supportCost": 10,
+    "gmailCost": 20,
+    "tempMailCost": 10,
+    "hotmailCost": 25,
+    "studentEmailCost": 50,
+    "renewMailCost": 30,
+    "creditRates": {
+      "crypto": 0.01,
+      "bkash": 1,
+      "nagad": 1
+    },
+    "welcomeCredits": 50,
+    "botName": "Auto Verify",
+    "requireTelegram": false,
+    "autoApproveJoinRequests": true,
+    "motherEmailConfigs": {
+      "gmail": {
+        "email": "",
+        "password": "",
+        "host": "imap.gmail.com",
+        "port": 993
+      },
+      "hotmail": {
+        "email": "",
+        "password": "",
+        "host": "imap-mail.outlook.com",
+        "port": 993
+      }
+    },
+    "groupManagement": {
+      "autoDeleteSystemMessages": true,
+      "deleteJoinMessages": true,
+      "deleteLeaveMessages": true,
+      "deletePinMessages": true,
+      "deleteVoiceChatStarted": true,
+      "deleteVoiceChatEnded": true,
+      "deleteVideoChatStarted": true,
+      "deleteVideoChatEnded": true,
+      "deleteVideoChatScheduled": true,
+      "deleteVideoChatParticipantsInvited": true,
+      "deleteProximityAlertTriggered": false,
+      "deleteAutoDeleteTimerChanged": false,
+      "deleteMessageAutoDeleteTimerChanged": false,
+      "deleteMigrateToChat": false,
+      "deleteMigrateFromChat": false,
+      "deleteChannelChatCreated": false,
+      "deleteSupergroupChatCreated": false,
+      "deleteDeleteGroupPhoto": false,
+      "deleteDeleteGroupStickerSet": false,
+      "deleteGroupPhotoChanged": false,
+      "deleteGroupStickerSetChanged": false,
+      "deleteTitleChanged": false,
+      "deleteDescriptionChanged": false,
+      "deletePinnedMessage": true,
+      "deleteGeneralForumTopicHidden": false,
+      "deleteGeneralForumTopicUnhidden": false,
+      "deleteForumTopicCreated": false,
+      "deleteForumTopicEdited": false,
+      "deleteForumTopicClosed": false,
+      "deleteForumTopicReopened": false,
+      "deleteForumTopic": false,
+      "deleteForumTopicIsGeneral": false,
+      "deleteWebAppData": false,
+      "deleteWebAppDataSent": false,
+      "deleteWebAppDataReceived": false,
+      "deletePassportData": false,
+      "deletePassportDataSent": false,
+      "deletePassportDataReceived": false,
+      "deleteProximityAlertTriggeredIn": false,
+      "deleteProximityAlertTriggeredOut": false,
+      "deleteBoostAdded": false,
+      "deleteChatBackgroundSet": false,
+      "deleteChatBackground": false,
+      "deleteGiveawayCreated": false,
+      "deleteGiveawayCompleted": false,
+      "deleteGiveawayWinners": false,
+      "deleteGiveawayPrizeStars": false,
+      "deletePaidMediaPurchased": false,
+      "deleteUsersShared": false,
+      "deleteChatShared": false,
+      "deleteConnectedWebsite": false,
+      "deleteWriteAccessAllowed": false,
+      "deleteVideoMessage": false,
+      "deleteVoiceMessage": false,
+      "deleteContact": false,
+      "deleteLocation": false,
+      "deleteVenue": false,
+      "deletePoll": false,
+      "deleteDice": false,
+      "deleteGame": false,
+      "deleteInvoice": false,
+      "deleteSuccessfulPayment": false,
+      "deleteSuccessfulPaymentStars": false,
+      "deleteRefundedPayment": false,
+      "deletePaymentRefunded": false,
+      "deleteGiftSent": false,
+      "deleteGiftReceived": false,
+      "deleteStarGiftSent": false,
+      "deleteStarGiftReceived": false,
+      "deleteStarTransaction": false,
+      "deleteStarTransactions": false,
+      "deleteChatJoinRequest": false,
+      "deleteChatMemberUpdated": false,
+      "deleteChatMember": false,
+      "deleteChatMembers": false,
+      "deleteChatMemberCount": false,
+      "deleteChatMemberStatus": false,
+      "deleteChatMemberUsername": false,
+      "deleteChatMemberFirstName": false,
+      "deleteChatMemberLastName": false,
+      "deleteChatMemberLanguageCode": false,
+      "deleteChatMemberIsBot": false,
+      "deleteChatMemberIsPremium": false,
+      "deleteChatMemberAddedToAttachmentMenu": false,
+      "deleteChatMemberCanJoinGroups": false,
+      "deleteChatMemberCanReadAllGroupMessages": false,
+      "deleteChatMemberSupportsInlineQueries": false
+    },
+    "securityShield": {
+      "blockClonerBots": true,
+      "originLock": true,
+      "frameProtection": true,
+      "rateLimitEnabled": true,
+      "rateLimitMax": 150,
+      "autoBanAttackers": true,
+      "domainLock": true,
+      "antiDevTools": true,
+      "devtoolsTrap": false,
+      "protectBotContent": true,
+      "antiScreenshot": true,
+      "privacyWatermark": true,
+      "strictTelegramAuth": false,
+      "admin2faEnabled": false,
+      "autoFraudAlert": true,
+      "allowedDomains": []
+    }
+  },
+  "featureFlags": {
+    "admin_manage_user": true,
+    "admin_manage_cards": true,
+    "admin_manage_apps": true,
+    "admin_manage_vpn": true,
+    "admin_manage_codes": true,
+    "admin_manage_tasks": true,
+    "admin_manage_costs": true,
+    "admin_payments": true,
+    "admin_backup": true,
+    "admin_settings": true,
+    "admin_stats": true,
+    "admin_broadcast": true,
+    "admin_upload_file": true,
+    "admin_group_controller": true,
+    "buy_cards": true,
+    "buy_vpn": true,
+    "buy_premium_app": true,
+    "verification": true,
+    "support": true,
+    "referral": true,
+    "daily_bonus": true,
+    "tasks": true,
+    "transfer": true,
+    "redeem_code": true,
+    "premiumMail": true,
+    "home_premiumMail": true,
+    "joinRequired": false,
+    "requireTelegram": false
+  },
+  "services": {},
+  "shopItems": {},
+  "itemSales": {},
+  "joinRequests": [],
+  "providers": {},
+  "broadcasts": [],
+  "pendingDeposits": [],
+  "cryptoMethods": {
+    "bkash": {
+      "name": "bKash",
+      "type": "local",
+      "subtitle": "Personal (Send Money) · Instant BDT",
+      "details": "01700000000",
+      "email": "",
+      "qr": "/api/qr?text=01700000000",
+      "autoQr": true,
+      "qrContent": "01700000000",
+      "status": "active"
+    },
+    "nagad": {
+      "name": "Nagad",
+      "type": "local",
+      "subtitle": "Personal (Send Money) · Instant BDT",
+      "details": "01800000000",
+      "email": "",
+      "qr": "/api/qr?text=01800000000",
+      "autoQr": true,
+      "qrContent": "01800000000",
+      "status": "active"
+    },
+    "rocket": {
+      "name": "Rocket",
+      "type": "local",
+      "subtitle": "Personal (Send Money) · Instant BDT",
+      "details": "01900000000",
+      "email": "",
+      "qr": "/api/qr?text=01900000000",
+      "autoQr": true,
+      "qrContent": "01900000000",
+      "status": "active"
+    },
+    "binance": {
+      "name": "Binance Pay",
+      "type": "crypto",
+      "subtitle": "Binance Pay · Instant USD",
+      "details": "39996280",
+      "email": "boyearn705@gmail.com",
+      "qr": "/api/qr?text=39996280",
+      "autoQr": true,
+      "qrContent": "39996280",
+      "status": "active"
+    }
+  },
+  "sellingRewards": {
+    "Gmail": 50,
+    "TikTok": 100,
+    "Facebook": 80,
+    "Telegram": 120,
+    "Discord": 150,
+    "Other": 40,
+    "2faMultiplier": 1.5
+  },
+  "adSettings": {
+    "moneytag": {
+      "publisherId": "10602267",
+      "adUnitId": "show_10602267",
+      "sdkFunc": "show_10602267",
+      "sdkUrl": "//libtl.com/sdk.js",
+      "scriptCode": "<script src='//libtl.com/sdk.js' data-zone='10602267' data-sdk='show_10602267'></script>",
+      "directUrl": "",
+      "rewardFormat": "auto",
+      "inAppEnabled": true,
+      "inAppSettings": {
+        "frequency": 2,
+        "capping": 0.1,
+        "interval": 30,
+        "timeout": 5,
+        "everyPage": false
+      },
+      "placements": {
+        "watchAd": true,
+        "homeBanner": true,
+        "zeroBalance": true,
+        "dailyBonus": true,
+        "giftClaim": true,
+        "quizScratch": true,
+        "taskVerify": true,
+        "inAppAuto": true
+      },
+      "enabled": true
+    }
+  },
+  "botHosting": {
+    "bots": {},
+    "servers": [],
+    "apiConfig": {
+      "apiKey": "bh_ec7ec99303bec41d34e7949c20bf0fed12c3e1a48f8157b6",
+      "baseUrl": "https://bot-host-production.up.railway.app"
+    }
+  },
+  "liveSmsBot": {
+    "bots": {},
+    "apiConfig": {
+      "apiKey": "lsb_ec7ec99303bec41d34e7949c20bf0fed12c3e1a48f8157b6",
+      "baseUrl": "https://livesms-host-production.up.railway.app"
+    }
+  },
+  "pyrogramBots": {
+    "bots": {},
+    "billingHistory": []
+  }
+}
